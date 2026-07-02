@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Hand Gesture Recognition System</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  margin: 0;
+  padding: 20px;
+  color: white;
+  min-height: 100vh;
+  position: relative;
+  overflow-x: hidden;  /* ✅ Only hide horizontal scroll */
+  overflow-y: auto;    /* ✅ Allow vertical scrolling */
+}
+
+
+/* 🎥 Fullscreen video background */
+video.bg-video {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+
+
+/* 🔹 Blur + transparency overlay */
+body::after {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  backdrop-filter: blur(px);
+  background: rgba(0, 0, 0, 0.4); /* semi-transparent */
+  z-index: -1;
+}
+
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+  background: rgba(255, 255, 255, 0.1);
+  padding: 30px;
+  border-radius: 15px;
+  backdrop-filter: blur(2px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+}
+h1 {
+  text-align: center;
+  font-size: 2.5em;
+  margin-bottom: 30px;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+}
+.status {
+  background: rgba(0, 0, 0, 0.2);
+  padding: 15px;
+  border-radius: 10px;
+  margin: 20px 0;
+  text-align: center;
+  display: flex;
+  justify-content: space-around;
+  flex-wrap: wrap;
+}
+.status div {
+  margin: 5px;
+}
+.modules {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+  margin: 30px 0;
+}
+.module {
+  background: rgba(225, 227, 232, 0.1);
+  padding: 20px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  text-align: center;
+}
+.module h3 {
+  color: #965ba0;
+  margin-bottom: 15px;
+  font-size: 1.3em;
+}
+.module p {
+  margin-bottom: 20px;
+  opacity: 0.9;
+}
+.gestures {
+  display: flex;
+  justify-content: space-around;
+  margin: 15px 0;
+  flex-wrap: wrap;
+}
+.gesture {
+  text-align: center;
+  margin: 5px;
+}
+.gesture-icon {
+  font-size: 2em;
+  display: block;
+  margin-bottom: 5px;
+}
+.gesture-name {
+  font-size: 0.8em;
+}
+button {
+  background:  rgba(126, 43, 43, 0.2);
+  color: white;
+  border: none;
+  padding: 12px 24px;
+  margin: 5px;
+  border-radius: 25px;
+  cursor: pointer;
+  font-size: 16px;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+}
+button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+.stop-btn {
+  background:  rgba(147, 45, 45, 0.2);
+  font-size: 18px;
+  padding: 15px 30px;
+  margin-top: 80%;
+}
+.controls {
+  text-align: center;
+  margin: 30px 0;
+}
+.instructions {
+  background: rgba(255, 255, 255, 0.1);
+  padding: 20px;
+  border-radius: 10px;
+  margin: 20px 0;
+  margin-right: -600px;
+}
+.instructions ul {
+  margin: 15px 0;
+  padding-left: 20px;
+}
+.instructions li {
+  margin: 8px 0;
+}
+</style>
+</head>
+<body>
+<video class="bg-video" autoplay muted loop playsinline>
+  <source src="{{ url_for('static', filename='vid1.mp4') }}" type="video/mp4" />
+  Your browser does not support the video tag.
+</video>
+
+
+<div class="container">
+  <h1>🤚 Hand Gesture Recognition System</h1>
+  <div class="status">
+    <div><strong>Status:</strong> <span id="system-status">Stopped</span></div>
+    <div><strong>Module:</strong> <span id="current-module">None</span></div>
+    <div><strong>Gesture:</strong> <span id="current-gesture">None</span></div>
+  </div>
+  <div class="modules">
+    <div class="module">
+      <h3>🎯 Gesture Detection</h3>
+      <p>Recognizes hand gestures with audio feedback</p>
+      <div class="gestures">
+        <div class="gesture">
+          <span class="gesture-icon">👍</span>
+          <div class="gesture-name">Thumbs Up</div>
+        </div>
+        <div class="gesture">
+          <span class="gesture-icon">👌</span>
+          <div class="gesture-name">OK Sign</div>
+        </div>
+        <div class="gesture">
+          <span class="gesture-icon">✌️</span>
+          <div class="gesture-name">Peace</div>
+        </div>
+      </div>
+      <button onclick="startModule('gesture_detection')">Start Detection</button>
+    </div>
+    <div class="controls">
+    <button class="stop-btn" onclick="stopModule()">🛑 Stop System</button>
+  </div>
+    <div class="module">
+      <h3>🖱 Virtual Mouse</h3>
+      <p>Control cursor with hand movements</p>
+      <div class="instructions1" style="font-size: 0.9em; padding: 10px;">
+        <strong>Controls:</strong><br />
+        • Index finger: Move cursor<br />
+        • Middle finger: Left click<br />
+        • Pinky finger: Right click
+      </div>
+      <button onclick="startModule('virtual_mouse')">Start Virtual Mouse</button>
+    </div>
+    
+  
+  <div class="instructions">
+    <h3>📋 How to Use</h3>
+    <ul>
+      <li>Click any module button to start</li>
+      <li>Position your hand clearly in front of the camera</li>
+      <li>Make gestures as shown above</li>
+      <li>Press 'q' in the camera window to stop</li>
+      <li>Use good lighting for best results</li>
+    </ul>
+  </div>
+</div>
+<script>
+function startModule(moduleName) {
+  fetch(`/start/${moduleName}`)
+    .then(response => response.json())
+    .then(data => {
+      if (data.status === 'success') {
+        alert(data.message + '\nCamera window will open. Press "q" to stop.');
+        updateStatus();
+      } else {
+        alert('Error: ' + data.message);
+      }
+    })
+    .catch(error => {
+      alert('Failed to start module: ' + error);
+    });
+}
+
+function stopModule() {
+  fetch('/stop')
+    .then(response => response.json())
+    .then(data => {
+      alert(data.message);
+      updateStatus();
+    })
+    .catch(error => {
+      alert('Failed to stop module: ' + error);
+    });
+}
+
+function updateStatus() {
+  fetch('/status')
+    .then(response => response.json())
+    .then(data => {
+      document.getElementById('system-status').textContent =
+        data.running ? '🟢 Running' : '🔴 Stopped';
+      document.getElementById('current-module').textContent =
+        data.current_module || 'None';
+      document.getElementById('current-gesture').textContent =
+        data.current_gesture || 'None';
+    })
+    .catch(error => console.error('Status update failed:', error));
+}
+
+// Update status every 2 seconds
+setInterval(updateStatus, 2000);
+updateStatus(); // Initial update
+</script>
+</body>
+</html>
